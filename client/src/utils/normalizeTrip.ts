@@ -46,3 +46,35 @@ export function normalizeTrip(trip: TripInput): EditableTrip {
     days,
   };
 }
+
+/**
+ * Used after refine/regenerate-day responses: those come back as plain
+ * `TripInput` from the AI, so normalizing them fresh would reset every
+ * stop's `completed` flag to false — wiping out a user's checklist progress
+ * just because they asked to tweak Day 2. Carrying `completed` over by
+ * stop id (the one piece of editor state that's purely user bookkeeping,
+ * unrelated to content) avoids that, while `isEdited`/`isCustom` are left
+ * to reset since the content itself is fresh from the AI again.
+ */
+export function mergeTripEditorState(newTrip: TripInput, previousTrip: EditableTrip | null): EditableTrip {
+  const normalized = normalizeTrip(newTrip);
+  if (!previousTrip) return normalized;
+
+  const previousCompletedById = new Map<string, boolean>();
+  for (const day of previousTrip.days) {
+    for (const stop of day.stops) {
+      previousCompletedById.set(stop.id, stop.completed);
+    }
+  }
+
+  return {
+    ...normalized,
+    days: normalized.days.map((day) => ({
+      ...day,
+      stops: day.stops.map((stop) => ({
+        ...stop,
+        completed: previousCompletedById.get(stop.id) ?? false,
+      })),
+    })),
+  };
+}

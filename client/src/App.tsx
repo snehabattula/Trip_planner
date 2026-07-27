@@ -15,70 +15,59 @@ import { RefinementForm } from "./components/RefinementForm";
 import { SavedTrips } from "./components/SavedTrips";
 import { useTripEditor } from "./hooks/useTripEditor";
 import { useSavedTrips } from "./hooks/useSavedTrips";
+import { useTripGenerator } from "./hooks/useTripGenerator";
+import { useAbortableAction } from "./hooks/useAbortableAction";
 import { tripSchema, type TripFormValues } from "./schemas/tripSchema";
-import { normalizeTrip } from "./utils/normalizeTrip";
-import { mockTripInput } from "./mocks/mockTrip";
+import { mergeTripEditorState } from "./utils/normalizeTrip";
+import { buildTripPreferences } from "./utils/buildTripPreferences";
+import { refineTrip as refineTripApi, regenerateDay as regenerateDayApi } from "./services/tripApi";
 import type { SavedTrip } from "./types/trip";
+import type { TripInput } from "./schemas/tripSchema";
 
-type GenerationStatus = "idle" | "loading" | "success" | "error";
-
-const GENERIC_ERROR_MESSAGE =
-  "We could not create a valid itinerary from the AI response. Please retry or adjust your trip description.";
+const GENERIC_ERROR_MESSAGE = "We could not apply that change. Please retry or try rephrasing the request.";
 
 function App() {
-  const [status, setStatus] = useState<GenerationStatus>("idle");
-  const [errorMessage, setErrorMessage] = useState(GENERIC_ERROR_MESSAGE);
   const [openDayIds, setOpenDayIds] = useState<Set<string>>(new Set());
   const [isSavedTripsOpen, setIsSavedTripsOpen] = useState(false);
-  const [isRefining, setIsRefining] = useState(false);
   const [regeneratingDayId, setRegeneratingDayId] = useState<string | null>(null);
-  const cancelledRef = useRef(false);
   const lastSubmittedValuesRef = useRef<TripFormValues | null>(null);
 
   const tripEditor = useTripEditor();
   const savedTrips = useSavedTrips();
+  const tripGenerator = useTripGenerator();
+  const refineAction = useAbortableAction<TripInput>();
+  const regenerateAction = useAbortableAction<TripInput>();
 
-  const generateFromMock = async (values: TripFormValues) => {
+  const handleGenerateSubmit = async (values: TripFormValues) => {
     lastSubmittedValuesRef.current = values;
-    cancelledRef.current = false;
-    setStatus("loading");
-
-    // Stage 1: simulate network latency instead of calling a real backend.
-    // Stage 2 will replace this body with a fetch to POST /api/trips/generate.
-    await new Promise((resolve) => setTimeout(resolve, 1400));
-    if (cancelledRef.current) return;
-
-    const parsed = tripSchema.safeParse(mockTripInput);
-    if (!parsed.success) {
-      setErrorMessage(GENERIC_ERROR_MESSAGE);
-      setStatus("error");
-      return;
+    const result = await tripGenerator.generate({
+      prompt: values.description,
+      preferences: buildTripPreferences(values),
+    });
+    if (result) {
+      const normalized = mergeTripEditorState(result, null);
+      tripEditor.loadTrip(normalized);
+      setOpenDayIds(new Set(normalized.days[0] ? [normalized.days[0].id] : []));
+      toast.success("Your itinerary is ready.");
     }
-
-    const normalized = normalizeTrip(parsed.data);
-    tripEditor.loadTrip(normalized);
-    setOpenDayIds(new Set(normalized.days[0] ? [normalized.days[0].id] : []));
-    setStatus("success");
-    toast.success("Your itinerary is ready.");
   };
 
   const handleCancelGeneration = () => {
-    cancelledRef.current = true;
-    setStatus("idle");
+    tripGenerator.cancel();
   };
 
   const handleRetry = () => {
-    if (lastSubmittedValuesRef.current) generateFromMock(lastSubmittedValuesRef.current);
+    if (lastSubmittedValuesRef.current) handleGenerateSubmit(lastSubmittedValuesRef.current);
   };
 
   const handleEditRequest = () => {
-    setStatus("idle");
+    tripGenerator.cancel();
     document.getElementById("description")?.focus();
   };
 
   const handleStartOver = () => {
+    tripGenerator.cancel();
     tripEditor.clearTrip();
-    setStatus("idle");
   };
 
   const toggleDayOpen = (dayId: string) => {
@@ -109,26 +98,57 @@ function App() {
   };
 
   const handleLoadSavedTrip = (saved: SavedTrip) => {
+    tripGenerator.cancel();
     tripEditor.loadSavedTrip(saved.originalTrip, saved.currentTrip);
     setOpenDayIds(new Set(saved.currentTrip.days[0] ? [saved.currentTrip.days[0].id] : []));
-    setStatus("success");
     setIsSavedTripsOpen(false);
     toast.success(`Loaded "${saved.name}".`);
   };
 
-  const handleRegenerateDay = (dayId: string) => {
+  const handleRegenerateDay = async (dayId: string) => {
+    if (!tripEditor.currentTrip) return;
     setRegeneratingDayId(dayId);
-    toast.info("Day regeneration connects to the Gemini backend in the next stage of this build.");
-    setTimeout(() => setRegeneratingDayId(null), 600);
+    try {
+      const result = await regenerateAction.run(async (signal) => {
+        const response = await regenerateDayApi({ trip: tripEditor.currentTrip!, dayId }, signal);
+        if (!response.success) throw new Error(response.error.message);
+        const parsed = tripSchema.safeParse(response.data);
+        if (!parsed.success) throw new Error(GENERIC_ERROR_MESSAGE);
+        return parsed.data;
+      });
+      if (result) {
+        tripEditor.replaceTrip(mergeTripEditorState(result, tripEditor.currentTrip));
+        toast.success("Day regenerated.");
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : GENERIC_ERROR_MESSAGE);
+    } finally {
+      setRegeneratingDayId(null);
+    }
   };
 
-  const handleRefine = (instruction: string) => {
-    setIsRefining(true);
-    toast.info(`Refinement ("${instruction}") will call the Gemini backend once it's connected.`);
-    setTimeout(() => setIsRefining(false), 600);
+  const handleRefine = async (instruction: string) => {
+    if (!tripEditor.currentTrip) return;
+    try {
+      const result = await refineAction.run(async (signal) => {
+        const response = await refineTripApi({ trip: tripEditor.currentTrip!, instruction }, signal);
+        if (!response.success) throw new Error(response.error.message);
+        const parsed = tripSchema.safeParse(response.data);
+        if (!parsed.success) throw new Error(GENERIC_ERROR_MESSAGE);
+        return parsed.data;
+      });
+      if (result) {
+        tripEditor.replaceTrip(mergeTripEditorState(result, tripEditor.currentTrip));
+        toast.success("Itinerary refined.");
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : GENERIC_ERROR_MESSAGE);
+    }
   };
 
   const trip = tripEditor.currentTrip;
+  const showLoading = tripGenerator.status === "loading";
+  const showError = tripGenerator.status === "error";
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -144,23 +164,23 @@ function App() {
         </div>
 
         <TripForm
-          onSubmit={generateFromMock}
-          isGenerating={status === "loading"}
+          onSubmit={handleGenerateSubmit}
+          isGenerating={showLoading}
           onCancel={handleCancelGeneration}
         />
 
-        {status === "idle" && !trip && <EmptyState />}
-        {status === "loading" && <LoadingState />}
-        {status === "error" && (
+        {showLoading && <LoadingState />}
+        {showError && (
           <ErrorState
-            message={errorMessage}
+            message={tripGenerator.errorMessage}
             onRetry={handleRetry}
             onEditRequest={handleEditRequest}
             onStartOver={handleStartOver}
           />
         )}
+        {!showLoading && !showError && !trip && <EmptyState />}
 
-        {status === "success" && trip && (
+        {!showLoading && !showError && trip && (
           <div className="animate-fade-in space-y-6">
             <TripOverview
               trip={trip}
@@ -192,7 +212,7 @@ function App() {
               ))}
             </div>
 
-            <RefinementForm onSubmit={handleRefine} isRefining={isRefining} />
+            <RefinementForm onSubmit={handleRefine} isRefining={refineAction.status === "loading"} />
             <BudgetSummary trip={trip} />
             <TravelTips tips={trip.travelTips} />
           </div>
