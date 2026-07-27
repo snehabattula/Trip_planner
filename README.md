@@ -4,6 +4,8 @@ Describe a trip in plain language and get back an editable, day-by-day itinerary
 
 Built as a frontend internship take-home assignment.
 
+**Live app:** [trip-planner-bay-nu.vercel.app](https://trip-planner-bay-nu.vercel.app) — note: the backend is on Render's free tier and may take 30-60s to wake up on the first request after being idle.
+
 ## Table of contents
 
 - [Overview](#overview)
@@ -271,10 +273,10 @@ Given the scope (full-stack app, ~50+ source files, structured AI integration, a
 
 ## Deployment
 
-*Add your deployed frontend (Vercel) and backend (Render/Railway/Vercel function) URLs here after deploying.*
+- Frontend (Vercel): [trip-planner-bay-nu.vercel.app](https://trip-planner-bay-nu.vercel.app)
+- Backend (Render): `https://trip-planner-wmwi.onrender.com`
 
-- Frontend: `<add link>`
-- Backend: `<add link>`
+Note: the backend runs on Render's free tier, which spins the service down after a period of inactivity. The first request after being idle can take 30-60 seconds to wake up — that's expected, not a bug.
 
 ## Demo video
 

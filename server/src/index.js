@@ -30,5 +30,5 @@ app.use((_req, _res, next) => {
 app.use(errorHandler);
 
 app.listen(port, () => {
-  console.log(`Wayfarer API listening on http://localhost:${port}`);
+  console.log(`Wayfarer API listening on port ${port}`);
 });
