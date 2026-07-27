@@ -36,7 +36,7 @@ function timeoutRejection() {
  */
 export async function generateJson(prompt) {
   const ai = getClient();
-  const modelName = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+  const modelName = process.env.GEMINI_MODEL || "gemini-flash-latest";
 
   let response;
   try {
@@ -53,6 +53,8 @@ export async function generateJson(prompt) {
     ]);
   } catch (err) {
     if (err instanceof AppError) throw err;
+
+    console.error("Gemini call failed:", err);
 
     const status = err?.status;
     if (status === 429) {

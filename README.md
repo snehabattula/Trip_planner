@@ -141,7 +141,7 @@ Open `http://localhost:5173`. The frontend expects the backend at `http://localh
 
 ```env
 GEMINI_API_KEY=
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-flash-latest
 PORT=5000
 CLIENT_URL=http://localhost:5173
 ```
