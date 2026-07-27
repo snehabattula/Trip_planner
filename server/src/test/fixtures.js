@@ -1,0 +1,36 @@
+export const mockTrip = {
+  tripTitle: "Jaipur Heritage Escape",
+  destination: "Jaipur",
+  numberOfDays: 1,
+  numberOfTravelers: 2,
+  travelStyle: "Balanced",
+  budgetLevel: "Moderate",
+  currency: "INR",
+  summary: "A one-day cultural trip through Jaipur.",
+  estimatedBudget: { minimum: 5000, maximum: 8000 },
+  days: [
+    {
+      id: "day-1",
+      dayNumber: 1,
+      title: "Old Jaipur and Royal Heritage",
+      summary: "Explore Jaipur's historic center.",
+      estimatedDailyCost: 4500,
+      stops: [
+        {
+          id: "day-1-stop-1",
+          time: "09:00",
+          title: "Hawa Mahal",
+          category: "Sightseeing",
+          description: "Visit Jaipur's iconic palace.",
+          durationMinutes: 90,
+          estimatedCost: 200,
+          travelMinutesFromPrevious: 0,
+          tips: ["Arrive early to avoid crowds."],
+          notes: "",
+        },
+      ],
+    },
+  ],
+  travelTips: ["Carry drinking water."],
+  warnings: ["Verify attraction opening hours before visiting."],
+};

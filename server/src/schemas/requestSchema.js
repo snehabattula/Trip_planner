@@ -1,8 +1,8 @@
-const { z } = require("zod");
-const { tripSchema } = require("./tripSchema");
+import { z } from "zod";
+import { tripSchema } from "./tripSchema.js";
 
 /** Body validation for incoming API requests — distinct from `tripSchema.js`, which validates Gemini's output. */
-const preferencesSchema = z.object({
+export const preferencesSchema = z.object({
   destination: z.string().max(100).optional(),
   numberOfDays: z.number().int().min(1).max(30).optional(),
   startDate: z.string().max(30).optional(),
@@ -13,7 +13,7 @@ const preferencesSchema = z.object({
   additionalPreferences: z.string().max(500).optional(),
 });
 
-const generateTripRequestSchema = z.object({
+export const generateTripRequestSchema = z.object({
   prompt: z
     .string()
     .min(10, "Please describe your trip in a bit more detail.")
@@ -21,7 +21,7 @@ const generateTripRequestSchema = z.object({
   preferences: preferencesSchema.optional(),
 });
 
-const refineTripRequestSchema = z.object({
+export const refineTripRequestSchema = z.object({
   trip: tripSchema,
   instruction: z
     .string()
@@ -29,14 +29,7 @@ const refineTripRequestSchema = z.object({
     .max(500, "Please keep the refinement instruction under 500 characters."),
 });
 
-const regenerateDayRequestSchema = z.object({
+export const regenerateDayRequestSchema = z.object({
   trip: tripSchema,
   dayId: z.string().min(1, "dayId is required"),
 });
-
-module.exports = {
-  preferencesSchema,
-  generateTripRequestSchema,
-  refineTripRequestSchema,
-  regenerateDayRequestSchema,
-};

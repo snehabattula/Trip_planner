@@ -1,5 +1,5 @@
-const { GoogleGenAI } = require("@google/genai");
-const { AppError } = require("../utils/apiError");
+import { GoogleGenAI } from "@google/genai";
+import { AppError } from "../utils/apiError.js";
 
 const REQUEST_TIMEOUT_MS = 30_000;
 
@@ -34,7 +34,7 @@ function timeoutRejection() {
  * guarantees the Express response always completes within ~30s even if the
  * underlying Gemini call hangs.
  */
-async function generateJson(prompt) {
+export async function generateJson(prompt) {
   const ai = getClient();
   const modelName = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 
@@ -71,5 +71,3 @@ async function generateJson(prompt) {
   }
   return text;
 }
-
-module.exports = { generateJson };

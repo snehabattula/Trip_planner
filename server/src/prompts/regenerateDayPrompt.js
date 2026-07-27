@@ -5,7 +5,7 @@
  * than trusting the model to echo back every other day untouched) is what
  * guarantees the rest of the itinerary can never be silently mutated.
  */
-function buildRegenerateDayPrompt(trip, day) {
+export function buildRegenerateDayPrompt(trip, day) {
   const otherDaysSummary = trip.days
     .filter((d) => d.id !== day.id)
     .map((d) => `Day ${d.dayNumber} (${d.title}): ${d.stops.map((s) => s.title).join(", ") || "(no stops)"}`)
@@ -60,5 +60,3 @@ Rules:
 - Return an empty array instead of omitting "tips" if there are none.
 - All numeric fields must be plain numbers, not strings.`;
 }
-
-module.exports = { buildRegenerateDayPrompt };

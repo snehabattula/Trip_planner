@@ -1,13 +1,13 @@
-const { Router } = require("express");
-const { regenerateDayRequestSchema } = require("../schemas/requestSchema");
-const { daySchema } = require("../schemas/tripSchema");
-const { buildRegenerateDayPrompt } = require("../prompts/regenerateDayPrompt");
-const { generateJson } = require("../services/geminiService");
-const { parseGeminiResponse } = require("../utils/parseGeminiResponse");
-const { AppError } = require("../utils/apiError");
-const { asyncHandler } = require("../utils/asyncHandler");
+import { Router } from "express";
+import { regenerateDayRequestSchema } from "../schemas/requestSchema.js";
+import { daySchema } from "../schemas/tripSchema.js";
+import { buildRegenerateDayPrompt } from "../prompts/regenerateDayPrompt.js";
+import { generateJson } from "../services/geminiService.js";
+import { parseGeminiResponse } from "../utils/parseGeminiResponse.js";
+import { AppError } from "../utils/apiError.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
 
-const regenerateDayRouter = Router();
+export const regenerateDayRouter = Router();
 
 regenerateDayRouter.post(
   "/",
@@ -42,5 +42,3 @@ regenerateDayRouter.post(
     res.json({ success: true, data: updatedTrip });
   }),
 );
-
-module.exports = { regenerateDayRouter };

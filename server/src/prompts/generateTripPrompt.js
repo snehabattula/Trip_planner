@@ -1,4 +1,4 @@
-const { TRIP_JSON_CONTRACT } = require("./jsonContract");
+import { TRIP_JSON_CONTRACT } from "./jsonContract.js";
 
 function formatPreferences(preferences) {
   if (!preferences) return "";
@@ -16,7 +16,7 @@ function formatPreferences(preferences) {
     : "";
 }
 
-function buildGenerateTripPrompt({ prompt, preferences }) {
+export function buildGenerateTripPrompt({ prompt, preferences }) {
   return `You are a professional trip-planning assistant. Turn the traveler's request into a complete, realistic, day-by-day travel itinerary.
 
 Traveler's request:
@@ -26,5 +26,3 @@ ${prompt}
 ${formatPreferences(preferences)}
 ${TRIP_JSON_CONTRACT}`;
 }
-
-module.exports = { buildGenerateTripPrompt };

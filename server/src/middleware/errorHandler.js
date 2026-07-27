@@ -1,7 +1,7 @@
-const { AppError } = require("../utils/apiError");
+import { AppError } from "../utils/apiError.js";
 
 /** Last middleware in the chain — the only place that writes error responses, so no route ever leaks a stack trace or raw error message to the client. */
-function errorHandler(err, _req, res, _next) {
+export function errorHandler(err, _req, res, _next) {
   if (err instanceof AppError) {
     res.status(err.statusCode).json({ success: false, error: { code: err.code, message: err.message } });
     return;
@@ -22,5 +22,3 @@ function errorHandler(err, _req, res, _next) {
     error: { code: "INTERNAL_ERROR", message: "Something went wrong on our end. Please try again." },
   });
 }
-
-module.exports = { errorHandler };

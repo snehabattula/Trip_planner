@@ -1,13 +1,13 @@
-const { Router } = require("express");
-const { generateTripRequestSchema } = require("../schemas/requestSchema");
-const { tripSchema } = require("../schemas/tripSchema");
-const { buildGenerateTripPrompt } = require("../prompts/generateTripPrompt");
-const { generateJson } = require("../services/geminiService");
-const { parseGeminiResponse } = require("../utils/parseGeminiResponse");
-const { AppError } = require("../utils/apiError");
-const { asyncHandler } = require("../utils/asyncHandler");
+import { Router } from "express";
+import { generateTripRequestSchema } from "../schemas/requestSchema.js";
+import { tripSchema } from "../schemas/tripSchema.js";
+import { buildGenerateTripPrompt } from "../prompts/generateTripPrompt.js";
+import { generateJson } from "../services/geminiService.js";
+import { parseGeminiResponse } from "../utils/parseGeminiResponse.js";
+import { AppError } from "../utils/apiError.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
 
-const generateTripRouter = Router();
+export const generateTripRouter = Router();
 
 generateTripRouter.post(
   "/",
@@ -33,5 +33,3 @@ generateTripRouter.post(
     res.json({ success: true, data: parsedTrip.data });
   }),
 );
-
-module.exports = { generateTripRouter };
