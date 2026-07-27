@@ -1,11 +1,11 @@
-import "dotenv/config";
-import express from "express";
-import cors from "cors";
-import { generateTripRouter } from "./routes/generateTrip";
-import { refineTripRouter } from "./routes/refineTrip";
-import { regenerateDayRouter } from "./routes/regenerateDay";
-import { errorHandler } from "./middleware/errorHandler";
-import { AppError } from "./utils/apiError";
+require("dotenv/config");
+const express = require("express");
+const cors = require("cors");
+const { generateTripRouter } = require("./routes/generateTrip");
+const { refineTripRouter } = require("./routes/refineTrip");
+const { regenerateDayRouter } = require("./routes/regenerateDay");
+const { errorHandler } = require("./middleware/errorHandler");
+const { AppError } = require("./utils/apiError");
 
 const app = express();
 

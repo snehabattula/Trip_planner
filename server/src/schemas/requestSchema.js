@@ -1,8 +1,8 @@
-import { z } from "zod";
-import { tripSchema } from "./tripSchema";
+const { z } = require("zod");
+const { tripSchema } = require("./tripSchema");
 
-/** Body validation for incoming API requests — distinct from `tripSchema.ts`, which validates Gemini's output. */
-export const preferencesSchema = z.object({
+/** Body validation for incoming API requests — distinct from `tripSchema.js`, which validates Gemini's output. */
+const preferencesSchema = z.object({
   destination: z.string().max(100).optional(),
   numberOfDays: z.number().int().min(1).max(30).optional(),
   startDate: z.string().max(30).optional(),
@@ -13,7 +13,7 @@ export const preferencesSchema = z.object({
   additionalPreferences: z.string().max(500).optional(),
 });
 
-export const generateTripRequestSchema = z.object({
+const generateTripRequestSchema = z.object({
   prompt: z
     .string()
     .min(10, "Please describe your trip in a bit more detail.")
@@ -21,7 +21,7 @@ export const generateTripRequestSchema = z.object({
   preferences: preferencesSchema.optional(),
 });
 
-export const refineTripRequestSchema = z.object({
+const refineTripRequestSchema = z.object({
   trip: tripSchema,
   instruction: z
     .string()
@@ -29,11 +29,14 @@ export const refineTripRequestSchema = z.object({
     .max(500, "Please keep the refinement instruction under 500 characters."),
 });
 
-export const regenerateDayRequestSchema = z.object({
+const regenerateDayRequestSchema = z.object({
   trip: tripSchema,
   dayId: z.string().min(1, "dayId is required"),
 });
 
-export type GenerateTripRequestBody = z.infer<typeof generateTripRequestSchema>;
-export type RefineTripRequestBody = z.infer<typeof refineTripRequestSchema>;
-export type RegenerateDayRequestBody = z.infer<typeof regenerateDayRequestSchema>;
+module.exports = {
+  preferencesSchema,
+  generateTripRequestSchema,
+  refineTripRequestSchema,
+  regenerateDayRequestSchema,
+};

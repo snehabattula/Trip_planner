@@ -1,17 +1,17 @@
-import { AppError } from "./apiError";
+const { AppError } = require("./apiError");
 
 /**
  * Gemini is instructed to return raw JSON, but models sometimes wrap it in
  * ```json fences anyway (or plain ``` fences). Strip those defensively
  * before parsing rather than trusting the instruction was followed.
  */
-function stripMarkdownFences(text: string): string {
+function stripMarkdownFences(text) {
   const trimmed = text.trim();
   const fenceMatch = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
   return fenceMatch ? fenceMatch[1].trim() : trimmed;
 }
 
-export function parseGeminiResponse(rawText: string): unknown {
+function parseGeminiResponse(rawText) {
   const cleaned = stripMarkdownFences(rawText);
 
   if (!cleaned) {
@@ -24,3 +24,5 @@ export function parseGeminiResponse(rawText: string): unknown {
     throw new AppError("INVALID_AI_RESPONSE", "The AI response was not valid JSON.", 502);
   }
 }
+
+module.exports = { parseGeminiResponse };

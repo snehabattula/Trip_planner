@@ -1,11 +1,11 @@
-import { GoogleGenAI } from "@google/genai";
-import { AppError } from "../utils/apiError";
+const { GoogleGenAI } = require("@google/genai");
+const { AppError } = require("../utils/apiError");
 
 const REQUEST_TIMEOUT_MS = 30_000;
 
-let cachedClient: GoogleGenAI | null = null;
+let cachedClient = null;
 
-function getClient(): GoogleGenAI {
+function getClient() {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     throw new AppError(
@@ -20,7 +20,7 @@ function getClient(): GoogleGenAI {
   return cachedClient;
 }
 
-function timeoutRejection(): Promise<never> {
+function timeoutRejection() {
   return new Promise((_, reject) => {
     setTimeout(() => {
       reject(new AppError("TIMEOUT", "The AI took too long to respond. Please try again.", 504));
@@ -34,11 +34,11 @@ function timeoutRejection(): Promise<never> {
  * guarantees the Express response always completes within ~30s even if the
  * underlying Gemini call hangs.
  */
-export async function generateJson(prompt: string): Promise<string> {
+async function generateJson(prompt) {
   const ai = getClient();
   const modelName = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 
-  let response: Awaited<ReturnType<typeof ai.models.generateContent>>;
+  let response;
   try {
     response = await Promise.race([
       ai.models.generateContent({
@@ -54,7 +54,7 @@ export async function generateJson(prompt: string): Promise<string> {
   } catch (err) {
     if (err instanceof AppError) throw err;
 
-    const status = (err as { status?: number } | undefined)?.status;
+    const status = err?.status;
     if (status === 429) {
       throw new AppError(
         "RATE_LIMITED",
@@ -71,3 +71,5 @@ export async function generateJson(prompt: string): Promise<string> {
   }
   return text;
 }
+
+module.exports = { generateJson };

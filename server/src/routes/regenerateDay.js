@@ -1,13 +1,13 @@
-import { Router } from "express";
-import { regenerateDayRequestSchema } from "../schemas/requestSchema";
-import { daySchema } from "../schemas/tripSchema";
-import { buildRegenerateDayPrompt } from "../prompts/regenerateDayPrompt";
-import { generateJson } from "../services/geminiService";
-import { parseGeminiResponse } from "../utils/parseGeminiResponse";
-import { AppError } from "../utils/apiError";
-import { asyncHandler } from "../utils/asyncHandler";
+const { Router } = require("express");
+const { regenerateDayRequestSchema } = require("../schemas/requestSchema");
+const { daySchema } = require("../schemas/tripSchema");
+const { buildRegenerateDayPrompt } = require("../prompts/regenerateDayPrompt");
+const { generateJson } = require("../services/geminiService");
+const { parseGeminiResponse } = require("../utils/parseGeminiResponse");
+const { AppError } = require("../utils/apiError");
+const { asyncHandler } = require("../utils/asyncHandler");
 
-export const regenerateDayRouter = Router();
+const regenerateDayRouter = Router();
 
 regenerateDayRouter.post(
   "/",
@@ -29,11 +29,7 @@ regenerateDayRouter.post(
 
     const parsedDay = daySchema.safeParse(json);
     if (!parsedDay.success) {
-      throw new AppError(
-        "INVALID_AI_RESPONSE",
-        "We could not regenerate that day. Please retry.",
-        502,
-      );
+      throw new AppError("INVALID_AI_RESPONSE", "We could not regenerate that day. Please retry.", 502);
     }
 
     // Merge in code rather than trusting a full-trip response — this is what
@@ -46,3 +42,5 @@ regenerateDayRouter.post(
     res.json({ success: true, data: updatedTrip });
   }),
 );
+
+module.exports = { regenerateDayRouter };

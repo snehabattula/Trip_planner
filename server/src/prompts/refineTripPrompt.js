@@ -1,7 +1,6 @@
-import type { Trip } from "../schemas/tripSchema";
-import { TRIP_JSON_CONTRACT } from "./jsonContract";
+const { TRIP_JSON_CONTRACT } = require("./jsonContract");
 
-export function buildRefineTripPrompt(trip: Trip, instruction: string): string {
+function buildRefineTripPrompt(trip, instruction) {
   return `You are refining an existing trip itinerary based on the traveler's feedback. Do not turn this into a conversation — just apply the change and return the complete, updated itinerary.
 
 Current itinerary (JSON):
@@ -16,3 +15,5 @@ Apply this change across the itinerary. Keep everything else as close to the ori
 
 ${TRIP_JSON_CONTRACT}`;
 }
+
+module.exports = { buildRefineTripPrompt };

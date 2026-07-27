@@ -1,5 +1,5 @@
 /** Shared JSON shape + ground rules injected into every Gemini prompt, so generate/refine/regenerate all target the same contract the Zod schemas validate. */
-export const TRIP_JSON_SCHEMA_EXAMPLE = `{
+const TRIP_JSON_SCHEMA_EXAMPLE = `{
   "tripTitle": "Jaipur Heritage Escape",
   "destination": "Jaipur",
   "numberOfDays": 3,
@@ -36,7 +36,7 @@ export const TRIP_JSON_SCHEMA_EXAMPLE = `{
   "warnings": ["Verify attraction opening hours before visiting."]
 }`;
 
-export const TRIP_JSON_RULES = `Rules you must follow:
+const TRIP_JSON_RULES = `Rules you must follow:
 - Return ONLY valid JSON matching the shape above exactly. No markdown code fences, no explanations, no greetings, no extra text before or after the JSON.
 - "category" must be exactly one of: Sightseeing, Food, Travel, Shopping, Activity, Hotel, Relaxation, Nightlife.
 - Match the requested number of days exactly.
@@ -50,7 +50,9 @@ export const TRIP_JSON_RULES = `Rules you must follow:
 - Return empty arrays instead of omitting optional array fields like "tips", "travelTips", or "warnings" — never omit them entirely.
 - All numeric fields (durationMinutes, estimatedCost, travelMinutesFromPrevious, estimatedDailyCost, minimum, maximum) must be plain numbers, not strings.`;
 
-export const TRIP_JSON_CONTRACT = `Respond with JSON matching exactly this structure:
+const TRIP_JSON_CONTRACT = `Respond with JSON matching exactly this structure:
 ${TRIP_JSON_SCHEMA_EXAMPLE}
 
 ${TRIP_JSON_RULES}`;
+
+module.exports = { TRIP_JSON_SCHEMA_EXAMPLE, TRIP_JSON_RULES, TRIP_JSON_CONTRACT };
