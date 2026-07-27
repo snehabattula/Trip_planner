@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { tripSchema } from "./tripSchema";
+import { tripSchema, tripFormSchema } from "./tripSchema";
 import { mockTripInput } from "../mocks/mockTrip";
+import { getTodayDateString } from "../utils/dateUtils";
 
 describe("tripSchema", () => {
   it("accepts a well-formed trip", () => {
@@ -64,5 +65,32 @@ describe("tripSchema", () => {
     if (result.success) {
       expect(result.data.days[0].stops[0].category).toBe("Activity");
     }
+  });
+});
+
+describe("tripFormSchema startDate", () => {
+  const baseValues = { description: "Plan a relaxing week-long trip to the mountains for two people." };
+
+  it("accepts today's date", () => {
+    const result = tripFormSchema.safeParse({ ...baseValues, startDate: getTodayDateString() });
+    expect(result.success).toBe(true);
+  });
+
+  it("accepts a future date", () => {
+    const future = new Date();
+    future.setDate(future.getDate() + 10);
+    const futureStr = future.toISOString().slice(0, 10);
+    const result = tripFormSchema.safeParse({ ...baseValues, startDate: futureStr });
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects a past date", () => {
+    const result = tripFormSchema.safeParse({ ...baseValues, startDate: "2020-01-01" });
+    expect(result.success).toBe(false);
+  });
+
+  it("accepts no start date at all (optional field)", () => {
+    const result = tripFormSchema.safeParse(baseValues);
+    expect(result.success).toBe(true);
   });
 });

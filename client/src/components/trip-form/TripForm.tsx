@@ -11,6 +11,7 @@ import {
 } from "../../schemas/tripSchema";
 import { InterestChips } from "./InterestChips";
 import { ExamplePrompts } from "./ExamplePrompts";
+import { getTodayDateString } from "../../utils/dateUtils";
 
 interface TripFormProps {
   onSubmit: (values: TripFormValues) => void;
@@ -108,8 +109,16 @@ export function TripForm({ onSubmit, isGenerating, onCancel }: TripFormProps) {
               />
             </Field>
 
-            <Field label="Start date" htmlFor="startDate">
-              <input id="startDate" type="date" className="form-input" {...register("startDate")} />
+            <Field label="Start date" htmlFor="startDate" error={errors.startDate?.message}>
+              <input
+                id="startDate"
+                type="date"
+                min={getTodayDateString()}
+                className="form-input"
+                aria-invalid={errors.startDate ? "true" : "false"}
+                aria-describedby={errors.startDate ? "startDate-error" : undefined}
+                {...register("startDate")}
+              />
             </Field>
 
             <Field label="Number of travelers" htmlFor="numberOfTravelers">
@@ -212,13 +221,28 @@ export function TripForm({ onSubmit, isGenerating, onCancel }: TripFormProps) {
   );
 }
 
-function Field({ label, htmlFor, children }: { label: string; htmlFor: string; children: React.ReactNode }) {
+function Field({
+  label,
+  htmlFor,
+  error,
+  children,
+}: {
+  label: string;
+  htmlFor: string;
+  error?: string;
+  children: React.ReactNode;
+}) {
   return (
     <div>
       <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium text-slate-600">
         {label}
       </label>
       {children}
+      {error && (
+        <p id={`${htmlFor}-error`} role="alert" className="mt-1 text-xs text-red-600">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

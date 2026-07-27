@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { getTodayDateString } from "../utils/dateUtils";
 
 export const STOP_CATEGORIES = [
   "Sightseeing",
@@ -96,7 +97,12 @@ export const tripFormSchema = z.object({
     .max(1500, "That's a lot of detail — please keep it under 1500 characters."),
   destination: z.string().max(100).optional(),
   numberOfDays: z.coerce.number().int().min(1).max(30).optional(),
-  startDate: z.string().optional(),
+  startDate: z
+    .string()
+    .optional()
+    .refine((value) => !value || value >= getTodayDateString(), {
+      message: "Start date can't be in the past.",
+    }),
   numberOfTravelers: z.coerce.number().int().min(1).max(20).optional(),
   budgetLevel: z.enum(BUDGET_LEVELS).optional(),
   travelPace: z.enum(TRAVEL_PACES).optional(),
