@@ -91,11 +91,12 @@ function App() {
   };
 
   const handleRemoveStop = (dayId: string, stopId: string, stopTitle: string) => {
-    tripEditor.removeStop(dayId, stopId);
+    const record = tripEditor.removeStop(dayId, stopId);
+    if (!record) return;
     toast(`Removed "${stopTitle}"`, {
       action: {
         label: "Undo",
-        onClick: () => tripEditor.undoRemoveStop(),
+        onClick: () => tripEditor.restoreStop(record),
       },
       icon: <Undo2 className="h-4 w-4" aria-hidden="true" />,
     });

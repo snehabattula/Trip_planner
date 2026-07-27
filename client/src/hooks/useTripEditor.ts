@@ -3,7 +3,7 @@ import type { EditableDay, EditableStop, EditableTrip } from "../types/trip";
 import { reorderStops } from "../utils/reorderStops";
 import { generateId } from "../utils/generateId";
 
-interface RemovedStopRecord {
+export interface RemovedStopRecord {
   dayId: string;
   stop: EditableStop;
   index: number;
@@ -22,13 +22,11 @@ export function useTripEditor() {
   const [originalTrip, setOriginalTrip] = useState<EditableTrip | null>(null);
   const [currentTrip, setCurrentTrip] = useState<EditableTrip | null>(null);
   const [isModified, setIsModified] = useState(false);
-  const [lastRemoved, setLastRemoved] = useState<RemovedStopRecord | null>(null);
 
   const loadTrip = useCallback((trip: EditableTrip) => {
     setOriginalTrip(trip);
     setCurrentTrip(trip);
     setIsModified(false);
-    setLastRemoved(null);
   }, []);
 
   /** Reloading a saved trip: original/current may already differ if it was edited before saving. */
@@ -36,20 +34,17 @@ export function useTripEditor() {
     setOriginalTrip(original);
     setCurrentTrip(current);
     setIsModified(JSON.stringify(original) !== JSON.stringify(current));
-    setLastRemoved(null);
   }, []);
 
   const clearTrip = useCallback(() => {
     setOriginalTrip(null);
     setCurrentTrip(null);
     setIsModified(false);
-    setLastRemoved(null);
   }, []);
 
   const resetItinerary = useCallback(() => {
     setCurrentTrip(originalTrip);
     setIsModified(false);
-    setLastRemoved(null);
   }, [originalTrip]);
 
   const mutateDay = useCallback((dayId: string, updater: (day: EditableDay) => EditableDay) => {
@@ -70,38 +65,39 @@ export function useTripEditor() {
     [mutateDay],
   );
 
+  /**
+   * Returns the removed stop + its original index so callers (the "Undo"
+   * toast) can restore it precisely, instead of stashing it in hook state.
+   * A removal followed immediately by a `toast()` call happens within the
+   * same synchronous handler, before React flushes the state update — a
+   * closure over hook-internal "last removed" state would still see the
+   * *previous* value at that point and silently restore the wrong thing
+   * (or nothing). Returning the record directly sidesteps that entirely.
+   */
   const removeStop = useCallback(
-    (dayId: string, stopId: string) => {
-      setCurrentTrip((trip) => {
-        if (!trip) return trip;
-        const day = trip.days.find((d) => d.id === dayId);
-        const index = day?.stops.findIndex((s) => s.id === stopId) ?? -1;
-        if (!day || index === -1) return trip;
+    (dayId: string, stopId: string): RemovedStopRecord | null => {
+      if (!currentTrip) return null;
+      const day = currentTrip.days.find((d) => d.id === dayId);
+      const index = day?.stops.findIndex((s) => s.id === stopId) ?? -1;
+      if (!day || index === -1) return null;
 
-        setLastRemoved({ dayId, stop: day.stops[index], index });
-
-        return {
-          ...trip,
-          days: trip.days.map((d) =>
-            d.id === dayId ? { ...d, stops: d.stops.filter((s) => s.id !== stopId) } : d,
-          ),
-        };
-      });
-      setIsModified(true);
+      const record: RemovedStopRecord = { dayId, stop: day.stops[index], index };
+      mutateDay(dayId, (d) => ({ ...d, stops: d.stops.filter((s) => s.id !== stopId) }));
+      return record;
     },
-    [],
+    [currentTrip, mutateDay],
   );
 
-  const undoRemoveStop = useCallback(() => {
-    if (!lastRemoved) return;
-    const { dayId, stop, index } = lastRemoved;
-    mutateDay(dayId, (day) => {
-      const stops = [...day.stops];
-      stops.splice(Math.min(index, stops.length), 0, stop);
-      return { ...day, stops };
-    });
-    setLastRemoved(null);
-  }, [lastRemoved, mutateDay]);
+  const restoreStop = useCallback(
+    (record: RemovedStopRecord) => {
+      mutateDay(record.dayId, (day) => {
+        const stops = [...day.stops];
+        stops.splice(Math.min(record.index, stops.length), 0, record.stop);
+        return { ...day, stops };
+      });
+    },
+    [mutateDay],
+  );
 
   const editStop = useCallback(
     (dayId: string, stopId: string, updates: StopEditInput) => {
@@ -157,14 +153,13 @@ export function useTripEditor() {
     originalTrip,
     currentTrip,
     isModified,
-    lastRemoved,
     loadTrip,
     loadSavedTrip,
     clearTrip,
     resetItinerary,
     reorderStopsInDay,
     removeStop,
-    undoRemoveStop,
+    restoreStop,
     editStop,
     addStop,
     toggleStopCompleted,
