@@ -237,7 +237,7 @@ Covers: Zod validation (accept/reject/default rules on both client and server), 
 - Travel time between stops is an AI estimate and does not reflect real-time traffic.
 - Saved trips live only in the browser's `localStorage` — clearing browser data deletes them, and they don't sync across devices or browsers.
 - No user accounts or authentication — anyone with access to the browser can see/edit saved trips.
-- Gemini free-tier rate limits may cause `RATE_LIMITED` errors under heavy use.
+- Gemini free-tier rate limits may cause `RATE_LIMITED` errors under heavy use. Notably, the free tier for this model is capped at **20 requests per day, total** (`GenerateRequestsPerDayPerProjectPerModel-FreeTier`) — easy to exhaust during active testing/demoing. It resets at midnight Pacific Time; usage can be checked at [ai.dev/rate-limit](https://ai.dev/rate-limit).
 - The regenerate-day prompt sends the whole current trip as context (for accurate "avoid duplicating other days" behavior); very long itineraries increase prompt size and latency.
 
 ## AI usage note
